@@ -3,9 +3,32 @@
 [![CI](https://github.com/PlatformStackPulse/tf-atom-lambda-permission-aws/actions/workflows/ci.yml/badge.svg)](https://github.com/PlatformStackPulse/tf-atom-lambda-permission-aws/actions/workflows/ci.yml)
 ![Terraform](https://img.shields.io/badge/terraform-%3E%3D1.6.0-blueviolet)
 
-## Purpose
+Terraform atom that grants a service or account permission to invoke an AWS Lambda function (`aws_lambda_permission`). Built on the [tf-label](https://github.com/PlatformStackPulse/tf-label) convention for consistent naming and the `enabled` toggle.
 
-Terraform atom: AWS Lambda Permission - grants a service permission to invoke a Lambda function.
+## Features
+
+- Creates a single `aws_lambda_permission` resource that authorizes a `principal` (e.g. `events.amazonaws.com`, `apigateway.amazonaws.com`, an S3 bucket) to call a Lambda function.
+- Derives a deterministic, collision-resistant `statement_id` from the tf-label `id` (e.g. `eg-test-thing`) — no need to hand-craft statement IDs.
+- Optional `source_arn` to scope the permission to a specific event source (rule, bucket, API method).
+- Configurable `action` (defaults to `lambda:InvokeFunction`).
+- Full tf-label context support (`namespace`, `stage`, `name`, `tags`, `context` chaining, …).
+- `enabled = false` cleanly creates zero resources, so the atom can be toggled in a composition without removing the block.
+
+## Usage
+
+```hcl
+module "invoke_permission" {
+  source = "git::https://github.com/PlatformStackPulse/tf-atom-lambda-permission-aws.git?ref=v1.0.0"
+
+  namespace = "eg"
+  stage     = "prod"
+  name      = "thing"
+
+  function_name = "eg-prod-thing-fn"
+  principal     = "events.amazonaws.com"
+  source_arn    = "arn:aws:events:us-east-1:123456789012:rule/eg-prod-thing-rule"
+}
+```
 
 ## Module Documentation
 
@@ -68,3 +91,20 @@ Terraform atom: AWS Lambda Permission - grants a service permission to invoke a 
 | <a name="output_enabled"></a> [enabled](#output\_enabled) | Whether the module is enabled |
 | <a name="output_statement_id"></a> [statement\_id](#output\_statement\_id) | Statement ID of the permission |
 <!-- END_TF_DOCS -->
+
+## Tests
+
+Unit tests use the Terraform test framework with a mock AWS provider (no real AWS calls) and assert on plan-known values only — the tf-label `id`, planned resource count, and the `enabled` toggle behaviour.
+
+```bash
+# Unit tests (mock provider, plan-only)
+terraform init -backend=false
+terraform test -test-directory=tests/unit
+
+# Integration tests (real provider)
+terraform test -test-directory=tests/integration
+
+# Or via the Makefile
+make test-unit
+make test-integration
+```
