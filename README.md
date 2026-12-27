@@ -24,7 +24,7 @@ Terraform atom that grants a service or account permission to invoke an AWS Lamb
 
 ```hcl
 module "invoke_permission" {
-  source = "git::https://github.com/PlatformStackPulse/tf-atom-lambda-permission-aws.git?ref=v1.0.0"
+  source = "git::https://github.com/PlatformStackPulse/tf-atom-lambda-permission-aws.git?ref=v1.1.0"
 
   namespace = "eg"
   stage     = "prod"
